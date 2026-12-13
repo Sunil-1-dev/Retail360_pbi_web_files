@@ -225,7 +225,7 @@ Follow these steps to run the project locally.
 ### 1. Clone the Repository
 
 ```bash
-git clone YOUR_GITHUB_REPOSITORY_URL
+git clone https://github.com/Sunil-1-dev/Retail360_pbi_web_files.git
 ```
 
 ### 2. Open the Project
@@ -319,7 +319,7 @@ Through this project, I am gaining practical experience in:
 
 **Sunil Khadka**
 
-Aspiring Data Analyst | Power BI | SQL | Python | Data Visualization
+Data Analyst | Power BI | SQL | Python | Data Visualization
 
 ---
 
