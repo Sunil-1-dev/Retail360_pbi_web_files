@@ -212,46 +212,42 @@ Retail360/
 ├── style.css
 ├── README.md
 │
-├── Retail360_PowerBI_Project_Dataset.xlsx
+└── data/
+    └── Retail360_Dataset.xlsx
 
 ```
 
 ---
 
-## How to Run the Web Dashboard
 
-Follow these steps to run the project locally.
+## How to Access the Dashboard
 
-### 1. Clone the Repository
+### Live Dashboard
 
-```bash
-git clone https://github.com/Sunil-1-dev/Retail360_pbi_web_files.git
-```
+The Retail360 dashboard is deployed on Vercel. You can access the interactive web application directly without installing anything or manually uploading the dataset.
 
-### 2. Open the Project
+**Live Demo:** [https://retail360-beta.vercel.app](https://retail360-beta.vercel.app)
 
-Open the extracted project folder in Visual Studio Code.
+### Run Locally
 
-### 3. Install Live Server
+If you want to explore or modify the project locally:
 
-Install the Live Server extension in VS Code if it is not already installed.
+1. Clone the repository:
 
-### 4. Launch the Dashboard
+   ```bash
+   git clone https://github.com/Sunil-1-dev/Retail360_pbi_web_files.git
+   ```
 
-- Open `index.html`.
-- Right-click inside the editor.
-- Select **Open with Live Server**.
+2. Open the project folder in Visual Studio Code.
 
-The dashboard will open in your default browser.
+3. Install the **Live Server** extension.
 
-### 5. Upload the Excel Dataset
+4. Open `index.html`, right-click, and select **Open with Live Server**.
 
-If Excel upload is supported in the current web version:
+5. The dashboard automatically loads the Excel dataset from the `data/` folder.
 
-- Open the dashboard.
-- Use the Excel upload option.
-- Select the Retail360 Excel workbook.
-- Verify that the dashboard loads the expected data.
+**Note:** Manual Excel upload is also available as an alternative.
+
 
 ---
 
@@ -319,7 +315,7 @@ Through this project, I am gaining practical experience in:
 
 **Sunil Khadka**
 
-Data Analyst | Power BI | SQL | Python | Data Visualization
+Data Analyst | Power BI | SQL | Python | Data Visualization | AI | ML
 
 ---
 
