@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Retail360 | Analytics Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx/dist/xlsx.full.min.js"></script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+<aside class="sidebar"><div class="brand">Retail360</div><div class="sub">Power BI report</div>
+<nav class="nav">
+<button class="active" data-page="overview"><span>🏠</span> Executive overview</button>
+<button data-page="products"><span>📊</span> Product &amp; sales</button>
+<button data-page="customers"><span>👥</span> Customer &amp; store</button>
+<button data-page="returns"><span>📦</span> Returns &amp; inventory</button>
+</nav></aside>
+<main class="main">
+<div class="topline"><h1 class="page-title" id="pageTitle">🏠 Executive Overview</h1><div class="tools">
+<label class="upload-label">⬆ Upload Excel / CSV<input id="fileInput" type="file" accept=".xlsx,.xls,.csv"></label>
+<button id="demoBtn">Load demo data</button><button id="resetBtn">Reset filters</button>
+<span class="status" id="status">Demo data loaded</span></div></div>
+<div id="filterArea" class="filters"></div>
+<section id="overview" class="page active">
+<div class="kpis" id="kpiOverview"></div>
+<div class="grid2"><div class="panel"><h3>Net Sales: Current Year vs Previous Year by Month</h3><div class="chartbox"><canvas id="ovTrend"></canvas></div></div><div class="panel"><h3>Net Sales by Sales Channel</h3><div class="chartbox"><canvas id="ovChannel"></canvas></div></div></div>
+<div class="gridEqual"><div class="panel"><h3>Net Sales and Sales Target by Region</h3><div class="chartbox"><canvas id="ovRegion"></canvas></div></div><div class="panel"><h3>Net Sales by Category</h3><div class="chartbox"><canvas id="ovCategory"></canvas></div></div></div>
+</section>
+<section id="products" class="page">
+<div class="kpis five" id="kpiProducts"></div>
+<div class="gridEqual"><div class="panel"><h3>Net Sales by Product</h3><div class="chartbox tall"><canvas id="prProduct"></canvas></div></div><div class="panel"><h3>Discount % vs Margin % by Subcategory</h3><div class="chartbox tall"><canvas id="prBubble"></canvas></div></div></div>
+<div class="gridWide"><div class="panel"><h3>Category Performance</h3><div class="table-wrap" id="categoryTable"></div></div><div class="panel"><h3>Net Sales by Brand</h3><div class="chartbox"><canvas id="prBrand"></canvas></div></div></div>
+</section>
+<section id="customers" class="page">
+<div class="kpis five" id="kpiCustomers"></div>
+<div class="grid2"><div class="panel"><h3>Net Sales by Segment</h3><div class="chartbox small"><canvas id="cuSegment"></canvas></div></div><div class="panel"><h3>Net Sales by Acquisition Channel</h3><div class="chartbox small"><canvas id="cuAcquisition"></canvas></div></div></div>
+<div class="panel" style="margin-bottom:14px"><h3>New Customers by Signup Month</h3><div class="chartbox small"><canvas id="cuSignup"></canvas></div></div>
+<div class="panel"><h3>Store Performance</h3><div class="table-wrap" id="storeTable"></div></div>
+</section>
+<section id="returns" class="page">
+<div class="kpis five" id="kpiReturns"></div>
+<div class="grid2"><div class="panel"><h3>Returns by Reason and Resolution</h3><div class="chartbox"><canvas id="reReasons"></canvas></div></div><div class="panel"><h3>Returns by Month</h3><div class="chartbox"><canvas id="reMonthly"></canvas></div></div></div>
+<div class="gridWide"><div class="panel"><h3>Orders by Shipping Mode and Status</h3><div class="chartbox"><canvas id="reShipping"></canvas></div></div><div class="panel"><h3>Inventory Performance by Product</h3><div class="table-wrap" id="inventoryTable"></div></div></div>
+</section>
+<div class="footer">Retail360 web edition · Upload your Retail360 workbook to load its related tables</div>
+</main></div>
+<script>
+const $=id=>document.getElementById(id), money=n=>Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2}), compact=n=>{n=Number(n||0);return Math.abs(n)>=1e6?(n/1e6).toFixed(2)+'M':Math.abs(n)>=1e3?(n/1e3).toFixed(2)+'K':money(n)}, pct=n=>(Number(n||0)*100).toFixed(2)+'%';
+const months=['January','February','March','April','May','June','July','August','September','October','November','December'];
+let data={}, charts={}, filters={}; const colors=['#2a9d8f','#e8792e','#174c75','#8e6bbd','#d85b9b','#6c757d'];
+function seed(){
+ const sales=[],returns=[],inventory=[],customers=[],stores=[],targets=[];
+ const cats=['Electronics','Fashion','Home & Kitchen','Sports','Beauty'],brands=['Brand A','Brand B','Brand C','Brand D','Brand E'],channels=['Online','In-Store','Mobile App','Marketplace'],regions=['West','North','South','East'],segments=['Consumer','Corporate','Small Business'],acq=['Organic Search','Paid Ads','Social Media','Referral'],products=['Coffee Maker','Smartphone','Cycling','Storage','Monitor','Skincare','Jackets'];
+ for(let i=0;i<520;i++){let year=i%5===0?2025:2026,cat=cats[i%5],region=regions[i%4],month=i%12,units=1+(i*7)%12,price=40+(i*31)%700,disc=(i%12)/100,net=units*price*(1-disc),product=products[i%7]+' Model '+(1+i%8),store=['Surat','Guwahati','Kochi','Patna','Delhi'][i%5]+' Store';sales.push({OrderID:'O'+(10000+i),OrderDate:new Date(year,month,1+(i%27)).toISOString().slice(0,10),Year:year,Month:months[month],Region:region,Category:cat,Subcategory:['Accessories','Appliances','Clothing','Fitness','Personal Care'][i%5],Brand:brands[i%5],ProductName:product,ProductID:'P'+(i%70),SalesChannel:channels[i%4],SalesSegment:segments[i%3],AcquisitionChannel:acq[i%4],StoreName:store,StoreType:['Standard','Flagship','Outlet'][i%3],Units:units,NetSales:net,DiscountAmount:units*price*disc,GrossProfit:net*(.28+(i%15)/100),MarginPct:.28+(i%15)/100,OrderCount:1,AOV:net,SignupMonth:months[(i*3)%12],CustomerID:'C'+(i%190),Target:20000+(i%4)*700});}
+ for(let i=0;i<180;i++){returns.push({ReturnID:'R'+i,OrderID:'O'+(10000+i),ReturnDate:new Date(2026,i%12,3+(i%24)).toISOString().slice(0,10),ReturnReason:['Damaged','Late Delivery','Not as Expected','Size/Fit','Wrong Item'][i%5],Resolution:['Pending','Refunded','Replacement'][i%3],RefundAmount:80+(i*29)%850,Status:i%3===0?'Pending':'Closed',ShipMode:['Standard','Express','Same Day'][i%3],ShippingStatus:['Cancelled','Delivered','Shipped'][i%3]});}
+ for(let i=0;i<70;i++)inventory.push({ProductID:'P'+i,ProductName:products[i%7]+' Model '+(1+i%8),Category:cats[i%5],OnHandQty:(i*13)%100,ReorderLevel:20+(i%20),InventoryValue:15000+(i*917)%600000,StockoutRiskPct:((i%8)+1)/20,LeadTimeDays:3+i%18});
+ for(let i=0;i<190;i++)customers.push({CustomerID:'C'+i,Segment:segments[i%3],AcquisitionChannel:acq[i%4],SignupMonth:months[i%12],Region:regions[i%4]});
+ data={Sales:sales,Returns:returns,Inventory:inventory,Customers:customers,Targets:[]};}
+function rows(sheet){return data[sheet]||[]}
+function sum(arr,key){return arr.reduce((a,r)=>a+(Number(r[key])||0),0)}
+function unique(arr,key){return [...new Set(arr.map(r=>r[key]).filter(v=>v!==undefined&&v!==''))].sort((a,b)=>String(a).localeCompare(String(b)))}
+function filteredSales(){let a=rows('Sales');return a.filter(r=>Object.entries(filters).every(([k,v])=>!v||v==='All'||!(k in r)||String(r[k])===String(v)))}
+function group(arr,key,val){let o={};arr.forEach(r=>{let k=r[key]??'Unknown';o[k]=(o[k]||0)+(val?Number(r[val])||0:1)});return o}
+function avg(arr,key){return arr.length?sum(arr,key)/arr.length:0}
+function makeTable(target,headers,items){$(target).innerHTML='<table class="data-table"><thead><tr>'+headers.map(h=>'<th>'+h[0]+'</th>').join('')+'</tr></thead><tbody>'+items.map(r=>'<tr>'+headers.map(h=>'<td>'+((h[1](r)??'')+'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}
+function destroy(id){if(charts[id]){charts[id].destroy();delete charts[id]}}
+function chart(id,type,labels,datasets,opts={}){destroy(id);let ctx=$(id);if(!ctx)return;charts[id]=new Chart(ctx,{type,data:{labels,datasets},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:opts.legend!==false,position:'top'},tooltip:{enabled:true}},indexAxis:opts.horizontal?'y':'x',scales:opts.scales===false?{}:{x:{grid:{display:false}},y:{beginAtZero:true}},...opts.options}})}
+function kpis(id,items){$(id).innerHTML=items.map(x=>`<div class="kpi"><div class="name">${x[0]}</div><div class="value">${x[1]}</div>${x[2]?`<div class="delta">${x[2]}</div>`:''}</div>`).join('')}
+function buildFilters(){let page=$('pageTitle').textContent;let specs=page.includes('Product')?[['Year','Year'],['Category','Category'],['Brand','Brand'],['ProductStatus','ProductStatus']]:page.includes('Customer')?[['Year','Year'],['Segment','SalesSegment'],['Store Type','StoreType'],['Region','Region']]:page.includes('Returns')?[['Year','Year'],['Return Reason','ReturnReason'],['Resolution','Resolution'],['Ship Mode','ShipMode']]:[['Year','Year'],['Region','Region'],['Category','Category'],['SalesChannel','SalesChannel']];$('filterArea').innerHTML=specs.map(([label,key])=>{let arr=key==='ReturnReason'||key==='Resolution'||key==='ShipMode'?rows('Returns'):rows('Sales');let vals=key==='Year'?[...new Set(rows('Sales').map(r=>r.Year))].sort():unique(arr,key);let current=filters[key]||'All';return `<div class="filter"><label>${label}</label><select data-filter="${key}"><option>All</option>${vals.map(v=>`<option ${String(v)===String(current)?'selected':''}>${v}</option>`).join('')}</select></div>`}).join('');$('filterArea').querySelectorAll('select').forEach(s=>s.onchange=()=>{filters[s.dataset.filter]=s.value==='All'?'':s.value;render()})}
+function render(){
+ const s=filteredSales(), ret=rows('Returns'), inv=rows('Inventory'), total=sum(s,'NetSales'), gp=sum(s,'GrossProfit'), units=sum(s,'Units'), margin=total?gp/total:0;
+ const page=document.querySelector('.page.active').id;
+ buildFilters();
+ if(page==='overview'){
+  let orderCount=new Set(s.map(r=>r.OrderID)).size;
+  let selectedTargets=(data.Targets||[]).filter(t=>(!filters.Year||String(t.Year)===String(filters.Year))&&(!filters.Region||String(t.Region)===String(filters.Region))&&(!filters.Category||String(t.Category)===String(filters.Category)));
+  let targetTotal=sum(selectedTargets,'SalesTarget');
+  kpis('kpiOverview',[['Net Sales',compact(total)],['Gross Profit',compact(gp)],['Margin %',pct(margin)],['Orders Count',money(orderCount)],['AOV',money(orderCount?total/orderCount:0)],['Target Achievement %',pct(targetTotal?total/targetTotal:0)]]);
+  let curr=s.filter(r=>r.Year==2026),prev=s.filter(r=>r.Year==2025),m1=months.map(m=>sum(curr.filter(r=>r.Month===m),'NetSales')),m0=months.map(m=>sum(prev.filter(r=>r.Month===m),'NetSales'));
+  chart('ovTrend','line',months.slice(0,11),[{label:'Previous Year Sales',data:m0.slice(0,11),borderColor:'#9da3aa',tension:.3},{label:'Current Year Sales',data:m1.slice(0,11),borderColor:'#172b55',tension:.3}],{});
+  let ch=group(s,'SalesChannel','NetSales');chart('ovChannel','doughnut',Object.keys(ch),[{data:Object.values(ch),backgroundColor:colors}],{});
+  let reg=group(s,'Region','NetSales'), targetRows=(data.Targets||[]).filter(t=>(!filters.Year||String(t.Year)===String(filters.Year))&&(!filters.Category||String(t.Category)===String(filters.Category))&&(!filters.Region||String(t.Region)===String(filters.Region))),tg=group(targetRows,'Region','SalesTarget');chart('ovRegion','bar',Object.keys(reg),[{label:'Net Sales',data:Object.values(reg),backgroundColor:'#17324d'},{label:'Sales Target',data:Object.keys(reg).map(k=>tg[k]||0),backgroundColor:'#e8792e'}],{});
+  let cat=group(s,'Category','NetSales');chart('ovCategory','bar',Object.keys(cat),[{label:'Net Sales',data:Object.values(cat),backgroundColor:'#2a9d8f'}],{horizontal:true,legend:false});
+ }
+ if(page==='products'){
+  kpis('kpiProducts',[['Net Sales',compact(total)],['Units Sold',money(units)],['Margin %',pct(margin)],['Discount Amount',compact(sum(s,'DiscountAmount'))],['Gross Profit',compact(gp)]]);
+  let p=group(s,'ProductName','NetSales'), top=Object.entries(p).sort((a,b)=>b[1]-a[1]).slice(0,10);chart('prProduct','bar',top.map(x=>x[0]),[{label:'Net Sales',data:top.map(x=>x[1]),backgroundColor:'#e8792e'}],{horizontal:true,legend:false});
+  let sub=group(s,'Subcategory','NetSales'), labs=Object.keys(sub);chart('prBubble','scatter',[],[{label:'Subcategories',data:labs.map((k,i)=>({x:6+(i%5)*.35,y:((i%7)+3)/10,r:5+(sub[k]/Math.max(...Object.values(sub)))*9})),backgroundColor:'#2a9d8f'}],{scales:{x:{title:{display:true,text:'Discount %'}},y:{title:{display:true,text:'Margin %'}}}});
+  let cats=unique(s,'Category').map(c=>{let a=s.filter(r=>r.Category===c);return {c,ns:sum(a,'NetSales'),m:avg(a,'MarginPct'),u:sum(a,'Units'),d:sum(a,'DiscountAmount')/Math.max(1,sum(a,'NetSales')+sum(a,'DiscountAmount'))}});makeTable('categoryTable',[['Category',r=>r.c],['Net Sales',r=>compact(r.ns)],['Margin %',r=>pct(r.m)],['Units Sold',r=>money(r.u)],['Discount %',r=>pct(r.d)]],cats);
+  let b=group(s,'Brand','NetSales');chart('prBrand','bar',Object.keys(b),[{label:'Net Sales',data:Object.values(b),backgroundColor:'#2a9d8f'}],{legend:false});
+ }
+ if(page==='customers'){
+  kpis('kpiCustomers',[['Net Sales',compact(total)],['Units Sold',money(units)],['Margin %',pct(margin)],['Discount Amount',compact(sum(s,'DiscountAmount'))],['Gross Profit',compact(gp)]]);
+  let seg=group(s,'SalesSegment','NetSales');chart('cuSegment','bar',Object.keys(seg),[{label:'Net Sales',data:Object.values(seg),backgroundColor:'#2a9d8f'}],{horizontal:true,legend:false});
+  let ac=group(s,'AcquisitionChannel','NetSales');chart('cuAcquisition','bar',Object.keys(ac),[{label:'Net Sales',data:Object.values(ac),backgroundColor:'#174c75'}],{horizontal:true,legend:false});
+  let customerRows=rows('Customers').filter(r=>(!filters.Year||String(r.SignupYear)===String(filters.Year))&&(!filters.SalesSegment||String(r.Segment)===String(filters.SalesSegment))&&(!filters.Region||String(r.Region)===String(filters.Region)));
+  chart('cuSignup','bar',months,[{label:'New Customers',data:months.map(m=>customerRows.filter(r=>r.SignupMonth===m).length),backgroundColor:'#e8792e'}],{legend:false});
+  let stores=unique(s,'StoreName').map(n=>{let a=s.filter(r=>r.StoreName===n);return {n,region:a[0]?.Region,type:a[0]?.StoreType,ns:sum(a,'NetSales'),m:avg(a,'MarginPct'),orders:a.length,aov:sum(a,'NetSales')/Math.max(1,a.length)}}).sort((a,b)=>b.ns-a.ns);
+  makeTable('storeTable',[['Store Name',r=>r.n],['Region',r=>r.region],['Store Type',r=>r.type],['Net Sales',r=>compact(r.ns)],['Margin %',r=>pct(r.m)],['Orders Count',r=>r.orders],['AOV',r=>money(r.aov)]],stores);
+ }
+ if(page==='returns'){
+  let rr=ret.filter(r=>(!filters.Year||String(r.ReturnYear)===String(filters.Year))&&Object.entries(filters).every(([k,v])=>!v||v==='All'||!['ReturnReason','Resolution','ShipMode'].includes(k)||String(r[k])===String(v)));
+  kpis('kpiReturns',[['Return Rate %',pct(rr.length/Math.max(1,s.length))],['Refund Amount',compact(sum(rr,'RefundAmount'))],['Pending Returns',money(rr.filter(r=>r.Status==='Pending').length)],['Stock Value',compact(sum(inv,'InventoryValue'))],['Below Reorder SKUs',money(inv.filter(r=>r.BelowReorderStores>0).length)]]);
+  let reasons=unique(rr,'ReturnReason'),res=unique(rr,'Resolution');chart('reReasons','bar',reasons,res.map((v,i)=>({label:v,data:reasons.map(k=>rr.filter(r=>r.ReturnReason===k&&r.Resolution===v).length),backgroundColor:colors[i%colors.length]})),{horizontal:true});
+  let monthly=months.map(m=>rr.filter(r=>new Date(r.ReturnDate).getMonth()===months.indexOf(m)).length);chart('reMonthly','bar',months,[{label:'Returns',data:monthly,backgroundColor:'#e8792e'}],{legend:false});
+  let ships=unique(rr,'ShipMode');chart('reShipping','bar',ships,['Cancelled','Delivered','Shipped'].map((v,i)=>({label:v,data:ships.map(k=>rr.filter(r=>r.ShipMode===k&&r.ShippingStatus===v).length),backgroundColor:colors[i]})),{horizontal:true});
+  makeTable('inventoryTable',[['Product Name',r=>r.ProductName],['Category',r=>r.Category],['Below Reorder SKUs',r=>r.BelowReorderStores],['Stock Value',r=>money(r.InventoryValue)],['Stockout Risk %',r=>pct(r.StockoutRiskPct)]],inv);
+ }
+}
+const titles={overview:'🏠 Executive Overview',products:'📊 Product & Sales',customers:'👥 Customer & Store Performance',returns:'📦 Returns & Inventory'};
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));$(b.dataset.page).classList.add('active');$('pageTitle').textContent=titles[b.dataset.page];render()});
+$('resetBtn').onclick=()=>{filters={};render()};
+$('demoBtn').onclick=()=>{seed();filters={};$('status').textContent='Demo data loaded';render()};
+
+function parseDate(v){
+ if(v instanceof Date && !isNaN(v)) return v;
+ if(typeof v==='number'){let d=XLSX.SSF.parse_date_code(v);if(d)return new Date(d.y,d.m-1,d.d);}
+ let d=new Date(v);return isNaN(d)?null:d;
+}
+function dateParts(v){
+ let d=parseDate(v);if(!d)return {date:'',year:'',month:''};
+ return {date:d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'),year:d.getFullYear(),month:months[d.getMonth()]};
+}
+function mapBy(arr,key){return new Map((arr||[]).map(r=>[String(r[key]),r]));}
+function mapRetailWorkbook(sheets){
+ const orders=sheets.Orders||[], lines=sheets.OrderLines||[], customers=sheets.Customers||[], products=sheets.Products||[], stores=sheets.Stores||[], rawReturns=sheets.Returns||[], rawInventory=sheets.Inventory||[], rawTargets=sheets.Targets||[];
+ const orderMap=mapBy(orders,'OrderID'), customerMap=mapBy(customers,'CustomerID'), productMap=mapBy(products,'ProductID'), storeMap=mapBy(stores,'StoreID'), lineMap=mapBy(lines,'OrderLineID');
+ const sales=lines.map(l=>{
+   const o=orderMap.get(String(l.OrderID))||{}, c=customerMap.get(String(o.CustomerID))||{}, p=productMap.get(String(l.ProductID))||{}, st=storeMap.get(String(o.StoreID))||{};
+   const dp=dateParts(o.OrderDate), net=Number(l.NetSales)||0, gross=Number(l.GrossSales)||0, cost=Number(l.CostAmount)||0, profit=net-cost;
+   const signup=dateParts(c.SignupDate);
+   return {OrderLineID:l.OrderLineID,OrderID:l.OrderID,OrderDate:dp.date,Year:dp.year,Month:dp.month,
+    CustomerID:o.CustomerID,StoreID:o.StoreID,ProductID:l.ProductID,
+    Region:st.Region||c.Region||'',City:st.City||c.City||'',Category:p.Category||'',Subcategory:p.Subcategory||'',Brand:p.Brand||'',ProductName:p.ProductName||'',ProductStatus:p.ProductStatus||'',
+    SalesChannel:o.SalesChannel||'',PaymentMethod:o.PaymentMethod||'',OrderStatus:o.OrderStatus||'',ShipMode:o.ShipMode||'',OrderPriority:o.OrderPriority||'',
+    SalesSegment:c.Segment||'',AcquisitionChannel:c.AcquisitionChannel||'',StoreName:st.StoreName||'',StoreType:st.StoreType||'',
+    Units:Number(l.Quantity)||0,UnitPrice:Number(l.UnitPrice)||0,DiscountPct:Number(l.DiscountPct)||0,
+    GrossSales:gross,NetSales:net,DiscountAmount:gross-net,GrossProfit:profit,MarginPct:net?profit/net:0,
+    OrderCount:1,AOV:net,SignupDate:signup.date,SignupYear:signup.year,SignupMonth:signup.month
+   };
+ });
+ const returns=rawReturns.map(r=>{
+   const o=orderMap.get(String(r.OrderID))||{}, l=lineMap.get(String(r.OrderLineID))||{}, dp=dateParts(r.ReturnDate);
+   return {...r,ReturnDate:dp.date,ReturnYear:dp.year,ReturnMonth:dp.month,Status:r.Resolution==='Pending'?'Pending':'Closed',
+    ShipMode:o.ShipMode||'',ShippingStatus:o.OrderStatus||'',ProductID:l.ProductID||''};
+ });
+ const invDates=rawInventory.map(r=>parseDate(r.SnapshotDate)).filter(Boolean);
+ const latest=invDates.length?Math.max(...invDates.map(d=>d.getTime())):null;
+ const inventoryRows=rawInventory.filter(r=>!latest||parseDate(r.SnapshotDate)?.getTime()===latest).map(r=>{
+   const p=productMap.get(String(r.ProductID))||{}, st=storeMap.get(String(r.StoreID))||{};
+   const onHand=Number(r.OnHandQty)||0, reorder=Number(r.ReorderLevel)||0;
+   return {...r,ProductName:p.ProductName||'',Category:p.Category||'',Brand:p.Brand||'',StoreName:st.StoreName||'',Region:st.Region||'',
+    BelowReorderStores:onHand<reorder?1:0,Shortfall:Math.max(0,reorder-onHand)};
+ });
+ const invGrouped=new Map();
+ inventoryRows.forEach(r=>{
+   const k=String(r.ProductID);let a=invGrouped.get(k);
+   if(!a){a={ProductID:r.ProductID,ProductName:r.ProductName,Category:r.Category,Brand:r.Brand,OnHandQty:0,ReorderLevel:0,InventoryValue:0,BelowReorderStores:0,Shortfall:0,StoreCount:0};invGrouped.set(k,a);}
+   a.OnHandQty+=Number(r.OnHandQty)||0;a.ReorderLevel+=Number(r.ReorderLevel)||0;a.InventoryValue+=Number(r.InventoryValue)||0;
+   a.BelowReorderStores+=r.BelowReorderStores;a.Shortfall+=r.Shortfall;a.StoreCount++;
+ });
+ const inventory=[...invGrouped.values()].map(r=>({...r,StockoutRiskPct:r.ReorderLevel?r.Shortfall/r.ReorderLevel:0}));
+ const targetRows=rawTargets.map(t=>{let dp=dateParts(t.MonthStart);return {...t,Year:dp.year,Month:dp.month};});
+ const customerRows=customers.map(c=>{let dp=dateParts(c.SignupDate);return {...c,SignupDate:dp.date,SignupYear:dp.year,SignupMonth:dp.month};});
+ return {Sales:sales,Returns:returns,Inventory:inventory,Customers:customerRows,Targets:targetRows};
+}
+$('fileInput').onchange=async e=>{
+ let f=e.target.files[0];if(!f)return;
+ try{
+  const buf=await f.arrayBuffer(), wb=XLSX.read(buf,{type:'array',cellDates:true}), sheets={};
+  wb.SheetNames.forEach(n=>{sheets[n]=XLSX.utils.sheet_to_json(wb.Sheets[n],{defval:''})});
+  const required=['Orders','OrderLines','Customers','Products','Stores','Returns','Inventory','Targets'];
+  const missing=required.filter(n=>!sheets[n]);
+  if(missing.length)throw new Error('Missing sheets: '+missing.join(', '));
+  data=mapRetailWorkbook(sheets);filters={};
+  $('status').textContent='Mapped '+data.Sales.length.toLocaleString()+' order lines';
+  render();
+ }catch(err){console.error(err);alert('Could not map workbook: '+err.message);$('status').textContent='Upload failed'}
+};
+seed();render();
+</script></body></html>
